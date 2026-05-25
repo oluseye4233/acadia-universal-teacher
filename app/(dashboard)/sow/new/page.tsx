@@ -42,39 +42,20 @@ function SOWNewForm() {
       const { data: { user } } = await supabase.auth.getUser()
       const institutionId = (user?.app_metadata as any)?.institution_id
 
-      const { data: sow, error: sowErr } = await supabase
-        .from('schemes_of_work')
-        .insert({
-          institution_id: institutionId,
-          curriculum_id: form.curriculumId,
-          week_number: parseInt(form.weekNumber, 10),
-          created_by: user?.id,
-          sow_data: {
-            pil_level: form.pilLevel,
-            bloom_level: form.bloomLevel,
-            teaching_methodology: form.teachingMethodology,
-          },
-        })
-        .select()
-        .single()
-      if (sowErr) throw sowErr
-
-      // Invoke Edge Function to generate SOW content
-      await supabase.functions.invoke('generate-sow', {
+      // generate-sow creates its own records — invoke directly with correct signature
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('generate-sow', {
         body: {
-          sow_id: sow.id,
           curriculum_id: form.curriculumId,
-          week_number: parseInt(form.weekNumber, 10),
-          unit_index: parseInt(form.unitIndex, 10),
-          pil_level: form.pilLevel,
-          bloom_level: form.bloomLevel,
-          teaching_methodology: form.teachingMethodology,
-          generate_translations: form.generateTranslations,
-          languages: form.languages,
+          institution_id: institutionId,
+          duration_weeks: 1,
+          pacing_mode: 'standard',
         },
       })
+      if (fnErr) throw fnErr
 
-      router.push(`/sow/${sow.id}`)
+      // Navigate to SOW list (function created the record)
+      const createdSowId = fnData?.sow?.[0]?.id
+      router.push(createdSowId ? `/sow/${createdSowId}` : '/sow')
     } catch (e: any) {
       setError(e.message)
     } finally {

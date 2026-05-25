@@ -49,37 +49,39 @@ export default function OnboardingPage() {
         password: form.password,
       })
       if (authErr) throw authErr
+      if (!authData.user) throw new Error('Sign up succeeded but no user returned')
 
-      // 2. Create institution record
-      const { data: inst, error: instErr } = await supabase.from('institutions').insert({
-        name: form.name,
-        type: form.type,
-        country_code: form.country,
-        standards_selected: form.standards,
-        llm_governance_config: {
-          provider: form.llm,
-          content_filter: form.contentFilter,
-          log_interactions: true,
-          require_socrates: true,
-          gdpr_mode: form.gdpr,
-          coppa_mode: form.coppa,
-        },
-      }).select().single()
-      if (instErr) throw instErr
-
-      // 3. Create institution_members record (handled by DB trigger or manual insert)
-      await supabase.from('institution_members' as any).insert({
-        institution_id: inst.id,
-        user_id: authData.user?.id,
-        role: 'ADMIN',
+      // 2 & 3. Create institution + member via server action (uses service role to bypass RLS chicken-and-egg)
+      const res = await fetch('/api/onboarding/complete', {
+        method: 'POST',
+        body: JSON.stringify({
+          userId: authData.user.id,
+          institutionData: {
+            name: form.name,
+            type: form.type,
+            country: form.country,
+            standards: form.standards,
+            llmConfig: {
+              provider: form.llm,
+              content_filter: form.contentFilter,
+              log_interactions: true,
+              require_socrates: true,
+              gdpr_mode: form.gdpr,
+              coppa_mode: form.coppa,
+            },
+          },
+        }),
+        headers: { 'Content-Type': 'application/json' },
       })
+      const result = await res.json()
+      if (!res.ok) throw new Error(result.error ?? 'Institution setup failed')
 
-      // 4. Send welcome email via API route
+      // 4. Send welcome email (best-effort)
       await fetch('/api/email/welcome', {
         method: 'POST',
         body: JSON.stringify({ email: form.email, institution: form.name }),
         headers: { 'Content-Type': 'application/json' },
-      })
+      }).catch(() => {})
 
       router.push('/dashboard')
     } catch (e: any) {

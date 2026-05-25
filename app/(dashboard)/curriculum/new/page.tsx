@@ -41,39 +41,32 @@ export default function NewCurriculumPage() {
       const { data: { user } } = await supabase.auth.getUser()
       const institutionId = (user?.app_metadata as any)?.institution_id
 
-      // Insert placeholder curriculum → triggers backend generation
-      const { data: curriculum, error: err } = await supabase
-        .from('curricula')
-        .insert({
+      if (!user) throw new Error('Not authenticated')
+
+      // generate-curriculum Edge Function creates the curriculum record itself
+      // Pass all parameters in its expected format
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('generate-curriculum', {
+        body: {
           institution_id: institutionId,
-          created_by: user?.id,
-          status: 'draft',
           pil_level: form.pilLevel,
-          bloom_level: form.bloomTarget,
-          knowledge_asset_ids: form.knowledgeAssetIds,
-          curriculum_data: {
-            subject: form.subject,
+          standards: form.standards,
+          methodologies: [form.teachingMethodology],
+          total_hours: parseInt(form.durationWeeks, 10) * 4, // ~4h/week
+          title: form.subject,
+          knowledge_asset_id: form.knowledgeAssetIds[0] ?? null,
+          // Extended fields stored in curriculum_data by the function
+          extra: {
             grade_level: form.gradeLevel,
             duration_weeks: parseInt(form.durationWeeks, 10),
-            teaching_methodology: form.teachingMethodology,
+            bloom_target: form.bloomTarget,
             additional_context: form.additionalContext,
-            standards_selected: form.standards,
           },
-        })
-        .select()
-        .single()
-      if (err) throw err
-
-      // Invoke generate-curriculum Edge Function
-      await supabase.functions.invoke('generate-curriculum', {
-        body: {
-          curriculum_id: curriculum.id,
-          bloom_level: form.bloomTarget,
-          pil_level: form.pilLevel,
         },
       })
+      if (fnErr) throw fnErr
 
-      router.push(`/curriculum/${curriculum.id}`)
+      const curriculumId = fnData?.curriculum?.id
+      router.push(curriculumId ? `/curriculum/${curriculumId}` : '/curriculum')
     } catch (e: any) {
       setError(e.message)
     } finally {

@@ -42,6 +42,11 @@ serve(async (req) => {
       body: whisperForm,
     })
 
+    // Guard against Whisper API failure — non-2xx returns error JSON not transcript text
+    if (!whisperRes.ok) {
+      const errBody = await whisperRes.text()
+      throw new Error(`Whisper API error ${whisperRes.status}: ${errBody}`)
+    }
     const transcript = (await whisperRes.text()).trim()
     if (!transcript) return new Response(JSON.stringify({ error: 'No speech detected' }), {
       status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },

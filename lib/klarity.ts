@@ -2,7 +2,8 @@
  * KLARITY readability scorer (MVP-VSPE-002)
  * Flesch-Kincaid Grade Level + Flesch Reading Ease
  */
-import { FleschKincaid } from 'text-readability'
+// text-readability v1.x exports a default object, not named FleschKincaid class
+import textReadability from 'text-readability'
 import type { PILLevel } from '@/types'
 import { PIL_READABILITY_TARGETS } from './pil'
 
@@ -16,9 +17,8 @@ export interface KlarityResult {
 }
 
 export function scoreText(text: string, pilLevel: PILLevel): KlarityResult {
-  const fk = new FleschKincaid()
-  const gradeLevel: number = fk.gradeLevel(text) ?? 8
-  const readingEase: number = fk.readingEase(text) ?? 60
+  const gradeLevel: number = (textReadability.fleschKincaidGrade(text) as number) ?? 8
+  const readingEase: number = (textReadability.fleschReadingEase(text) as number) ?? 60
 
   const target = PIL_READABILITY_TARGETS[pilLevel] ?? { minEase: 40, maxGrade: 14 }
 

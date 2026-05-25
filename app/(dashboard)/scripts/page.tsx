@@ -52,7 +52,7 @@ export default async function ScriptsPage() {
                   </div>
                   <p className="text-xs text-gray-400">
                     {sow?.sow_data?.unit_title ?? 'Unknown unit'} ·{' '}
-                    {s.script_data?.segments?.length ?? 0} segments ·{' '}
+                    {s.script_content?.segments?.length ?? 0} segments ·{' '}
                     {new Date(s.created_at).toLocaleDateString()}
                   </p>
                 </div>

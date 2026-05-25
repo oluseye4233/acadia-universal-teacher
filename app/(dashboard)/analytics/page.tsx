@@ -18,8 +18,9 @@ export default async function AnalyticsPage() {
 
   // At-risk: no learning activity in 7 days + less than 50% progress (placeholder — real calc via learning_history)
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  // Treat missing KOPA score as 0 — unassessed + inactive learners ARE at-risk (BUGMXT LOGIC-006)
   const atRisk = learners?.filter(l =>
-    l.updated_at < sevenDaysAgo && l.kopa_assessment?.overall_score < 50
+    l.updated_at < sevenDaysAgo && (l.kopa_assessment?.overall_score ?? 0) < 50
   ) ?? []
 
   return (

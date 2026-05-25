@@ -46,7 +46,4 @@ CREATE POLICY "admin_delete" ON institution_members
     AND user_id != auth.uid()
   );
 
--- Updated_at trigger
-CREATE TRIGGER set_institution_members_updated_at
-  BEFORE UPDATE ON institution_members
-  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+-- No updated_at column on institution_members — trigger intentionally omitted.

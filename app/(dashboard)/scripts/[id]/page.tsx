@@ -12,7 +12,7 @@ export default async function ScriptDetailPage({ params }: { params: { id: strin
 
   if (!script) notFound()
 
-  const data = script.script_data ?? {}
+  const data = script.script_content ?? {}
   const segments = data.segments ?? []
   const sow = script.schemes_of_work
 

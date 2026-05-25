@@ -58,6 +58,7 @@ CREATE TABLE public.curricula (
   knowledge_asset_ids UUID[] DEFAULT '{}',
   title             TEXT NOT NULL,
   pil_level         INT NOT NULL CHECK (pil_level BETWEEN 0 AND 10),
+  bloom_level       INT DEFAULT 3 CHECK (bloom_level BETWEEN 1 AND 6),
   standards_aligned JSONB DEFAULT '[]',
   curriculum_data   JSONB DEFAULT '{}',
   bloom_coverage    JSONB DEFAULT '{}',

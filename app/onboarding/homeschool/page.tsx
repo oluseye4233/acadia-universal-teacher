@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { classifyPIL } from '@/lib/pil'
 
 const STEPS = ['Parent Account', 'Child Profile', 'Learning Style']
 
@@ -111,14 +112,9 @@ export default function HomeschoolOnboardingPage() {
     }
   }
 
+  // Use canonical PIL classification from lib/pil.ts (BUGMXT LOGIC-008 fix — was using different breakpoints)
   function pilFromAge(age: number): number {
-    if (age <= 5) return 0
-    if (age <= 7) return 1
-    if (age <= 10) return 2
-    if (age <= 13) return 3
-    if (age <= 15) return 4
-    if (age <= 18) return 5
-    return 6
+    return classifyPIL(age) as number
   }
 
   return (

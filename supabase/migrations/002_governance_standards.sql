@@ -32,10 +32,13 @@ CREATE INDEX governance_log_institution_date_idx ON public.llm_governance_log
 -- ─── STANDARDS LIBRARY (MVP-STD-001) ─────────────────────────────────────────
 CREATE TABLE public.standards (
   id                UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  framework         TEXT NOT NULL CHECK (framework IN ('common_core','ib_myp','uk_nc','bologna','unesco_isced')),
-  code              TEXT NOT NULL,
+  code              TEXT NOT NULL UNIQUE,
+  title             TEXT NOT NULL,
+  framework         TEXT NOT NULL,   -- No CHECK constraint — seed data has 20+ frameworks
+  country           CHAR(15),        -- ISO country code or 'INTERNATIONAL'/'EU'
   level             TEXT,
   subject           TEXT,
+  grade_range       TEXT,
   description       TEXT NOT NULL,
   embedding         VECTOR(1536),
   created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()

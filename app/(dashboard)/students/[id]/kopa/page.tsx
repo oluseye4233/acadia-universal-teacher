@@ -71,6 +71,7 @@ export default function KOPAAssessmentPage({ params }: { params: { id: string } 
   const router = useRouter()
   const [answers, setAnswers] = useState<Record<string, number>>({})
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [currentQ, setCurrentQ] = useState(0)
 
   const totalQuestions = KOPA_QUESTIONS.length
@@ -117,8 +118,9 @@ export default function KOPAAssessmentPage({ params }: { params: { id: string } 
       const { data: { user } } = await supabase.auth.getUser()
       const institutionId = (user?.app_metadata as any)?.institution_id
 
-      // Invoke score-kopa Edge Function for recommendations
-      const { data: result } = await supabase.functions.invoke('score-kopa', {
+      // Invoke score-kopa Edge Function — it handles ALL DB writes (learner_profiles + kopa_history)
+      // Do NOT duplicate writes here (BUGMXT LOGIC-004 fix)
+      const { data: result, error: fnErr } = await supabase.functions.invoke('score-kopa', {
         body: {
           learner_id: params.id,
           answers,
@@ -128,34 +130,12 @@ export default function KOPAAssessmentPage({ params }: { params: { id: string } 
           zpd_tier: getZPDTier(overall),
         },
       })
-
-      const assessment = {
-        overall_score: overall,
-        domain_scores: domainScores,
-        archetype,
-        zpd_tier: getZPDTier(overall),
-        disc_profile: result?.disc_profile ?? null,
-        recommendations: result?.recommendations ?? [],
-        assessed_at: new Date().toISOString(),
-      }
-
-      // Update learner profile
-      await supabase
-        .from('learner_profiles')
-        .update({ kopa_assessment: assessment })
-        .eq('id', params.id)
-
-      // Log to kopa_history
-      await supabase.from('kopa_history').insert({
-        institution_id: institutionId,
-        learner_id: params.id,
-        assessment_result: assessment,
-        questions_answered: totalQuestions,
-      })
+      if (fnErr) throw fnErr
 
       router.push(`/students/${params.id}`)
     } catch (e: any) {
-      console.error(e)
+      // Surface error to user — silent swallow removed (BUGMXT HARP-HUMAN-001 fix)
+      setError(e.message ?? 'Assessment submission failed. Please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -249,7 +229,7 @@ export default function KOPAAssessmentPage({ params }: { params: { id: string } 
             </button>
           ) : (
             <button
-              onClick={handleSubmit}
+              onClick={() => { setError(null); handleSubmit() }}
               disabled={!allAnswered || submitting}
               className="btn-primary flex-1"
             >
@@ -257,6 +237,12 @@ export default function KOPAAssessmentPage({ params }: { params: { id: string } 
             </button>
           )}
         </div>
+
+        {error && (
+          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600">
+            {error}
+          </div>
+        )}
       </div>
     </div>
   )
